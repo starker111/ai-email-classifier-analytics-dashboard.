@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Email Analytics Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --shadow: 0 24px 80px rgba(15, 23, 42, 0.08);
+      --radius: 24px;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 28%),
+        radial-gradient(circle at top right, rgba(124, 58, 237, 0.10), transparent 26%),
+        linear-gradient(180deg, #ffffff 0%, var(--bg) 42%, #eef2ff 100%);
+    }
+
+    .app-shell {
+      width: min(1200px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 38px 0 56px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 34px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      box-shadow: 0 14px 34px rgba(37, 99, 235, 0.24);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.12);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 24px;
+      align-items: stretch;
+      margin-bottom: 24px;
+    }
+
+    .hero, .query-panel, .insight-card, .results, .debug-box {
+      border: 1px solid rgba(226, 232, 240, 0.86);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .hero {
+      padding: 34px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      right: -80px;
+      bottom: -100px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(124, 58, 237, 0.12));
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 999px;
+      color: var(--blue);
+      background: var(--blue-soft);
+      font-size: 13px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    h1 {
+      margin: 18px 0 12px;
+      max-width: 760px;
+      font-size: clamp(36px, 5.4vw, 66px);
+      line-height: 0.96;
+      letter-spacing: -0.07em;
+    }
+
+    .hero p {
+      max-width: 680px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1.75;
+    }
+
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .prompt-chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 10px 13px;
+      color: #334155;
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .prompt-chip:hover {
+      transform: translateY(-1px);
+      border-color: #bfdbfe;
+      color: var(--blue);
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+    }
+
+    .query-panel {
+      padding: 24px;
+    }
+
+    .query-panel h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      letter-spacing: -0.04em;
+    }
+
+    .query-panel p {
+      margin: 0 0 20px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 900;
+      color: #334155;
+    }
+
+    textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      outline: none;
+      color: var(--text);
+      background: var(--surface-soft);
+      font: inherit;
+      transition: 0.2s ease;
+    }
+
+    textarea {
+      min-height: 128px;
+      resize: vertical;
+      padding: 15px;
+      line-height: 1.55;
+    }
+
+    select { padding: 14px; }
+
+    textarea:focus, select:focus {
+      border-color: #93c5fd;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.10);
+      background: #fff;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    button {
+      border: none;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      transition: 0.18s ease;
+    }
+
+    .primary-btn {
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      box-shadow: 0 18px 34px rgba(37, 99, 235, 0.2);
+    }
+
+    .secondary-btn {
+      color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+
+    .status {
+      margin-top: 18px;
+      padding: 14px 15px;
+      border-radius: 16px;
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-weight: 700;
+      line-height: 1.5;
+    }
+
+    .status.error { color: var(--red); background: var(--red-soft); }
+    .status.success { color: var(--green); background: var(--green-soft); }
+    .status.info { color: var(--blue); background: var(--blue-soft); }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      margin: 24px 0;
+    }
+
+    .summary-card {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: #fff;
+      box-shadow: 0 16px 50px rgba(15, 23, 42, 0.06);
+    }
+
+    .summary-card span {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .summary-card strong {
+      display: block;
+      margin-top: 12px;
+      font-size: 36px;
+      letter-spacing: -0.05em;
+    }
+
+    .mini-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    .summary-card.inquiry .mini-dot { background: var(--blue); }
+    .summary-card.complaint .mini-dot { background: var(--red); }
+    .summary-card.booking .mini-dot { background: var(--green); }
+    .summary-card.random .mini-dot { background: var(--amber); }
+
+    .results {
+      overflow: hidden;
+    }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+      padding: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .results-header h2 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      letter-spacing: -0.04em;
+    }
+
+    .results-header p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 960px;
+    }
+
+    th, td {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      font-size: 14px;
+    }
+
+    th {
+      color: #475569;
+      background: #f8fafc;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    td { color: #334155; }
+
+    .subject-cell { font-weight: 800; color: var(--text); }
+    .muted { color: var(--muted); }
+
+    .category-pill {
+      display: inline-flex;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-weight: 900;
+      text-transform: capitalize;
+    }
+
+    .pill-inquiry { color: var(--blue); background: var(--blue-soft); }
+    .pill-complaint { color: var(--red); background: var(--red-soft); }
+    .pill-booking { color: var(--green); background: var(--green-soft); }
+    .pill-random { color: var(--amber); background: var(--amber-soft); }
+
+    .empty-state {
+      padding: 42px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state strong {
+      display: block;
+      color: var(--text);
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 980px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 560px) {
+      .app-shell { width: min(100% - 20px, 1200px); padding-top: 22px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .hero, .query-panel { padding: 22px; }
+      .filters, .actions { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">AI</div>
+        <div>Email Intelligence System</div>
+      </div>
+      <div class="status-pill"><span class="dot"></span> n8n Webhook Ready</div>
+    </header>
+
+    <section class="hero-grid">
+      <div class="hero">
+        <div class="badge">Gmail + Ollama + n8n + Sheets</div>
+        <h1>Ask your inbox what happened.</h1>
+        <p>
+          Search your classified email log by category and time period. See how many inquiries,
+          complaints, bookings, and random emails came in, with sender and subject details.
+        </p>
+        <div class="quick-prompts">
+          <button class="prompt-chip" data-question="Show me all inquiry emails this week" data-category="inquiry" data-period="week">Inquiry this week</button>
+          <button class="prompt-chip" data-question="Show me complaint emails this month" data-category="complaint" data-period="month">Complaints this month</button>
+          <button class="prompt-chip" data-question="How many booking emails did I get?" data-category="booking" data-period="all">Booking count</button>
+          <button class="prompt-chip" data-question="Show me all classified emails" data-category="all" data-period="all">All emails</button>
+        </div>
+      </div>
+
+      <div class="query-panel">
+        <h2>Run email analytics</h2>
+        <p>Type a question, choose filters, and fetch results from your n8n webhook.</p>
+
+        <div class="field">
+          <label for="question">Question</label>
+          <textarea id="question">Show me all classified emails this week</textarea>
+        </div>
+
+        <div class="filters">
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category">
+              <option value="all">All categories</option>
+              <option value="inquiry">Inquiry</option>
+              <option value="complaint">Complaint</option>
+              <option value="booking">Booking</option>
+              <option value="random">Random</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="period">Period</label>
+            <select id="period">
+              <option value="all">All time</option>
+              <option value="today">Today</option>
+              <option value="week" selected>This week</option>
+              <option value="month">This month</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="searchBtn" class="primary-btn">Analyze Emails</button>
+          <button id="demoBtn" class="secondary-btn">Load Demo Data</button>
+        </div>
+
+        <div id="statusBox" class="status info">Ready. Use demo data first, then connect your webhook.</div>
+      </div>
+    </section>
+
+    <section class="summary-grid" id="summarySection">
+      <div class="summary-card total"><span><i class="mini-dot"></i>Total</span><strong id="totalCount">0</strong></div>
+      <div class="summary-card inquiry"><span><i class="mini-dot"></i>Inquiry</span><strong id="inquiryCount">0</strong></div>
+      <div class="summary-card complaint"><span><i class="mini-dot"></i>Complaint</span><strong id="complaintCount">0</strong></div>
+      <div class="summary-card booking"><span><i class="mini-dot"></i>Booking</span><strong id="bookingCount">0</strong></div>
+      <div class="summary-card random"><span><i class="mini-dot"></i>Random</span><strong id="randomCount">0</strong></div>
+    </section>
+
+    <section class="results" id="resultSection">
+      <div class="results-header">
+        <div>
+          <h2>Matching Emails</h2>
+          <p id="resultMeta">No live results yet. Click “Load Demo Data” to preview the UI.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>From</th>
+              <th>Subject</th>
+              <th>Category</th>
+              <th>Reason</th>
+              <th>Suggested Action</th>
+            </tr>
+          </thead>
+          <tbody id="emailTableBody">
+            <tr><td colspan="6"><div class="empty-state"><strong>No emails loaded yet.</strong>Run the webhook or preview with demo data.</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // IMPORTANT:
+    // Test mode: click Execute Workflow in n8n, then use /webhook-test/email-analytics
+    // Production mode: activate workflow in n8n, then use /webhook/email-analytics
+    const WEBHOOK_URL = "http://localhost:5678/webhook-test/email-analytics";
+
+    const questionInput = document.getElementById("question");
+    const categoryInput = document.getElementById("category");
+    const periodInput = document.getElementById("period");
+    const searchBtn = document.getElementById("searchBtn");
+    const demoBtn = document.getElementById("demoBtn");
+    const statusBox = document.getElementById("statusBox");
+    const totalCount = document.getElementById("totalCount");
+    const inquiryCount = document.getElementById("inquiryCount");
+    const complaintCount = document.getElementById("complaintCount");
+    const bookingCount = document.getElementById("bookingCount");
+    const randomCount = document.getElementById("randomCount");
+    const resultMeta = document.getElementById("resultMeta");
+    const emailTableBody = document.getElementById("emailTableBody");
+
+    const demoData = {
+      success: true,
+      question: "Show me all classified emails this week",
+      selected_category: "all",
+      period: "week",
+      counts: { total: 8, inquiry: 3, complaint: 2, booking: 2, random: 1 },
+      emails: [
+        { timestamp: "2026-05-20 09:15", from: "priya.customer@gmail.com", subject: "Need pricing details", category: "inquiry", confidence: 0.96, reason: "Sender asks for pricing and service details", suggested_action: "Send pricing information" },
+        { timestamp: "2026-05-20 10:05", from: "rahul.client@gmail.com", subject: "Booking request for Friday", category: "booking", confidence: 0.94, reason: "Sender wants to schedule a booking", suggested_action: "Confirm available slots" },
+        { timestamp: "2026-05-20 11:30", from: "meera.user@gmail.com", subject: "Issue with previous service", category: "complaint", confidence: 0.91, reason: "Sender reports a service issue", suggested_action: "Apologize and escalate" },
+        { timestamp: "2026-05-19 14:20", from: "sales.lead@gmail.com", subject: "Question about availability", category: "inquiry", confidence: 0.93, reason: "Sender asks about availability", suggested_action: "Share available times" },
+        { timestamp: "2026-05-19 17:45", from: "demo.sender@gmail.com", subject: "Hello there", category: "random", confidence: 0.78, reason: "No clear business intent", suggested_action: "Review manually" },
+        { timestamp: "2026-05-18 12:10", from: "arjun.customer@gmail.com", subject: "Appointment tomorrow", category: "booking", confidence: 0.97, reason: "Sender asks for an appointment", suggested_action: "Confirm appointment" },
+        { timestamp: "2026-05-18 16:40", from: "nisha.client@gmail.com", subject: "Delayed response complaint", category: "complaint", confidence: 0.89, reason: "Sender is unhappy about delay", suggested_action: "Respond with apology" },
+        { timestamp: "2026-05-17 08:55", from: "kiran.lead@gmail.com", subject: "How does your service work?", category: "inquiry", confidence: 0.95, reason: "Sender asks for process explanation", suggested_action: "Explain workflow" }
+      ]
+    };
+
+    function showStatus(message, type = "info") {
+      statusBox.textContent = message;
+      statusBox.className = `status ${type}`;
+    }
+
+    function safeText(value) {
+      if (value === null || value === undefined || value === "") return "-";
+      return String(value);
+    }
+
+    function normalizeResponse(data) {
+      // Handles the correct object shape, an array response, or counts accidentally returned as a JSON string.
+      let normalized = Array.isArray(data) ? data[0] : data;
+      if (!normalized || typeof normalized !== "object") normalized = {};
+
+      let counts = normalized.counts || { total: 0, inquiry: 0, complaint: 0, booking: 0, random: 0 };
+      if (typeof counts === "string") {
+        try { counts = JSON.parse(counts); } catch { counts = {}; }
+      }
+
+      let emails = normalized.emails || [];
+      if (typeof emails === "string") {
+        try { emails = JSON.parse(emails); } catch { emails = []; }
+      }
+
+      return {
+        success: normalized.success !== false,
+        question: normalized.question || questionInput.value.trim(),
+        selected_category: normalized.selected_category || categoryInput.value,
+        period: normalized.period || periodInput.value,
+        counts: {
+          total: Number(counts.total || 0),
+          inquiry: Number(counts.inquiry || 0),
+          complaint: Number(counts.complaint || 0),
+          booking: Number(counts.booking || 0),
+          random: Number(counts.random || 0)
+        },
+        emails: Array.isArray(emails) ? emails : []
+      };
+    }
+
+    function renderCounts(counts) {
+      totalCount.textContent = counts.total || 0;
+      inquiryCount.textContent = counts.inquiry || 0;
+      complaintCount.textContent = counts.complaint || 0;
+      bookingCount.textContent = counts.booking || 0;
+      randomCount.textContent = counts.random || 0;
+    }
+
+    function getPillClass(category) {
+      const value = String(category || "random").toLowerCase();
+      if (["inquiry", "complaint", "booking", "random"].includes(value)) return `pill-${value}`;
+      return "pill-random";
+    }
+
+    function renderEmails(emails) {
+      emailTableBody.innerHTML = "";
+
+      if (!emails.length) {
+        emailTableBody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><strong>No matching emails found.</strong>Check your Google Sheets rows, category names, and timestamp column.</div></td></tr>`;
+        resultMeta.textContent = "0 matching emails found.";
+        return;
+      }
+
+      resultMeta.textContent = `${emails.length} matching email(s) found.`;
+
+      for (const email of emails) {
+        const tr = document.createElement("tr");
+        const category = safeText(email.category || email.Category);
+        tr.innerHTML = `
+          <td class="muted">${safeText(email.timestamp || email.Timestamp)}</td>
+          <td>${safeText(email.from || email.From)}</td>
+          <td class="subject-cell">${safeText(email.subject || email.Subject)}</td>
+          <td><span class="category-pill ${getPillClass(category)}">${category}</span></td>
+          <td>${safeText(email.reason || email.Reason)}</td>
+          <td>${safeText(email.suggested_action || email["Suggested Action"] || email.suggestedAction)}</td>
+        `;
+        emailTableBody.appendChild(tr);
+      }
+    }
+
+    function renderDashboard(data, source = "live") {
+      const normalized = normalizeResponse(data);
+      renderCounts(normalized.counts);
+      renderEmails(normalized.emails);
+
+      if (source === "demo") {
+        showStatus("Demo data loaded. Connect your n8n webhook to show live Google Sheets results.", "success");
+      } else if (normalized.counts.total === 0 && normalized.emails.length === 0) {
+        showStatus("Webhook worked, but returned 0 rows. Fix the n8n Code node or Google Sheets column names.", "error");
+      } else {
+        showStatus("Live email analytics loaded successfully.", "success");
+      }
+    }
+
+    async function analyzeEmails() {
+      const question = questionInput.value.trim();
+      const category = categoryInput.value;
+      const period = periodInput.value;
+
+      if (!question) {
+        showStatus("Please type a question first.", "error");
+        return;
+      }
+
+      searchBtn.disabled = true;
+      searchBtn.textContent = "Analyzing...";
+      showStatus("Sending POST request to n8n webhook...", "info");
+
+      try {
+        const response = await fetch(WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question, category, period })
+        });
+
+        const text = await response.text();
+        let data;
+        try { data = JSON.parse(text); }
+        catch { throw new Error(`n8n did not return valid JSON: ${text}`); }
+
+        if (!response.ok) throw new Error(data.message || data.error || "Webhook request failed.");
+        renderDashboard(data, "live");
+      } catch (error) {
+        console.error(error);
+        showStatus(error.message, "error");
+      } finally {
+        searchBtn.disabled = false;
+        searchBtn.textContent = "Analyze Emails";
+      }
+    }
+
+    document.querySelectorAll(".prompt-chip").forEach(button => {
+      button.addEventListener("click", () => {
+        questionInput.value = button.dataset.question;
+        categoryInput.value = button.dataset.category;
+        periodInput.value = button.dataset.period;
+      });
+    });
+
+    searchBtn.addEventListener("click", analyzeEmails);
+    demoBtn.addEventListener("click", () => renderDashboard(demoData, "demo"));
+
+    questionInput.addEventListener("keydown", event => {
+      if (event.ctrlKey && event.key === "Enter") analyzeEmails();
+    });
+  </script>
+</body>
+</html>
