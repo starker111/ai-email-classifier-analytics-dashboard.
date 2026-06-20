@@ -58,7 +58,7 @@ N8N_ANALYTICS_WEBHOOK_URL=
 N8N_CLASSIFY_WEBHOOK_URL=
 N8N_WEBHOOK_SECRET=
 NEXT_PUBLIC_DEMO_MODE=true
-NEXT_PUBLIC_GITHUB_URL=
+NEXT_PUBLIC_GITHUB_URL=https://github.com/starker111/Autonomous-Business-Workflow-Bot
 ```
 
 Leave the three private n8n values blank for a fully working public demo. Never create a `NEXT_PUBLIC_N8N_WEBHOOK_SECRET`.

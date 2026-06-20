@@ -139,7 +139,12 @@ function DetailPanel({ email, onClose }: { email: ClassifiedEmail; onClose: () =
 }
 
 export function EmailOperationsApp() {
-  const githubUrl = process.env.NEXT_PUBLIC_GITHUB_URL || "#architecture";
+  const configuredGithubUrl = process.env.NEXT_PUBLIC_GITHUB_URL?.trim();
+  const githubUrl =
+    configuredGithubUrl?.startsWith("https://") ||
+    configuredGithubUrl?.startsWith("http://")
+      ? configuredGithubUrl
+      : "https://github.com/starker111";
   const [emails, setEmails] = useState<ClassifiedEmail[]>([]);
   const [runs, setRuns] = useState<DemoRun[]>([]);
   const [activeRun, setActiveRun] = useState<DemoRun | null>(null);
@@ -312,7 +317,7 @@ export function EmailOperationsApp() {
             ["Demo", "#demo"], ["Use Your Email", "#use-email"], ["Dashboard", "#dashboard"],
             ["Workflow", "#workflow"], ["Architecture", "#architecture"],
           ].map(([name, href]) => <a key={name} href={href} onClick={() => setMenu(false)}>{name}</a>)}
-          <a href={githubUrl} target={githubUrl.startsWith("http") ? "_blank" : undefined}>GitHub</a>
+          <a href={githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
         </nav>
       </header>
 
@@ -333,7 +338,14 @@ export function EmailOperationsApp() {
             <button className="button primary" onClick={runDemo} disabled={running}><Play size={16} /> Run Recruiter Demo</button>
             <a className="button secondary" href="#use-email">Try With Your Email</a>
             <a className="button secondary" href="#architecture">View Architecture</a>
-            <a className="button secondary" href={githubUrl}><Github size={16} /> GitHub</a>
+            <a
+              className="button secondary"
+              href={githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Github size={16} /> GitHub
+            </a>
           </div>
         </div>
         <aside className="hero-ledger">
